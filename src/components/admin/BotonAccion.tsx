@@ -9,28 +9,32 @@ const ESTILOS: Record<Variante, string> = {
   neutro: "border-2 border-slate-800 bg-white text-slate-950 hover:bg-slate-100",
 };
 
-/** Botón de acción de tabla/tarjeta con objetivo táctil ≥48 px e ícono decorativo. */
+/** Botón de acción de tabla/tarjeta compacto; soporta modo soloIcono. */
 export function BotonAccion({
   icono: Icono,
   variante,
   full,
+  soloIcono,
   children,
   ...rest
 }: {
   icono: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
   variante: Variante;
   full?: boolean;
+  soloIcono?: boolean;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className">) {
   return (
     <button
       type="button"
       {...rest}
-      className={`inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold disabled:opacity-60 ${
-        full ? "w-full" : ""
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-extrabold disabled:opacity-60 ${
+        soloIcono
+          ? "h-9 w-9 p-0"
+          : `min-h-[36px] px-3 ${full ? "w-full" : ""}`
       } ${ESTILOS[variante]}`}
     >
       <Icono className="h-4 w-4" aria-hidden="true" />
-      <span>{children}</span>
+      {soloIcono ? <span className="sr-only">{children}</span> : <span>{children}</span>}
     </button>
   );
 }

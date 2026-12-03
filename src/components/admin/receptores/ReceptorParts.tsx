@@ -36,11 +36,10 @@ export function ReceptorContacto({ r }: { r: ReceptorRow }) {
   );
 }
 
-/** Aprobar / eliminar / rechazar: se reutiliza en tarjeta móvil y fila de tabla. */
+/** Aprobar / eliminar / rechazar: solo iconos para reducir tamaño en tarjeta y tabla. */
 export function ReceptorAcciones({
   r,
   busy,
-  full,
   onAprobar,
   onEliminar,
   onRechazar,
@@ -59,9 +58,10 @@ export function ReceptorAcciones({
         <BotonAccion
           icono={Check}
           variante="aprobar"
-          full={full}
+          soloIcono
           disabled={busy}
           onClick={onAprobar}
+          title={`Aprobar a ${n}`}
           aria-label={`Aprobar a ${n}`}
         >
           Aprobar
@@ -70,8 +70,10 @@ export function ReceptorAcciones({
       <BotonAccion
         icono={Trash2}
         variante="neutro"
+        soloIcono
         disabled={busy}
         onClick={onEliminar}
+        title={`Eliminar a ${n}`}
         aria-label={`Eliminar a ${n}`}
       >
         Eliminar
@@ -80,9 +82,10 @@ export function ReceptorAcciones({
         <BotonAccion
           icono={X}
           variante="peligro"
-          full={full}
+          soloIcono
           disabled={busy}
           onClick={onRechazar}
+          title={`Rechazar a ${n}`}
           aria-label={`Rechazar a ${n}`}
         >
           Rechazar

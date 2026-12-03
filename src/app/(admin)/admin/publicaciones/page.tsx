@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { useCarga } from "@/hooks/useCarga";
 import { FiltroTabs } from "@/components/ui/FiltroTabs";
@@ -43,6 +44,7 @@ export default function AdminPublicacionesPage() {
   const [hideTarget, setHideTarget] = useState<AdminPubRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminPubRow | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("TODAS");
+  const [busqueda, setBusqueda] = useState("");
 
   // Los enlaces desde "Locales" llegan con ?filtro=reportadas|ocultas
   useEffect(() => {
@@ -61,10 +63,21 @@ export default function AdminPublicacionesPage() {
     [publicaciones]
   );
   const visibles = useMemo(() => {
-    if (filtro === "REPORTADAS") return publicaciones.filter(esReportada);
-    if (filtro === "OCULTAS") return publicaciones.filter((p) => p.ocultaPorAdmin);
-    return publicaciones;
-  }, [publicaciones, filtro]);
+    const q = busqueda.trim().toLowerCase();
+    return publicaciones.filter((p) => {
+      if (filtro === "REPORTADAS" && !esReportada(p)) return false;
+      if (filtro === "OCULTAS" && !p.ocultaPorAdmin) return false;
+      if (!q) return true;
+      const texto = [
+        p.mercado,
+        p.categoria,
+        p.comerciante?.nombre ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return texto.includes(q);
+    });
+  }, [publicaciones, filtro, busqueda]);
 
   async function moderar(id: string, accion: Accion) {
     setBusyId(id);
@@ -109,6 +122,34 @@ export default function AdminPublicacionesPage() {
         titulo="Moderación de publicaciones"
         descripcion="Las publicaciones reportadas aparecen primero para revisión rápida."
       />
+
+      <div className="relative">
+        <label htmlFor="buscar-admin-pub" className="sr-only">
+          Buscar publicaciones
+        </label>
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+          aria-hidden="true"
+        />
+        <input
+          id="buscar-admin-pub"
+          type="search"
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar por alimento, mercado o comerciante..."
+          className="min-h-[40px] w-full rounded-xl border-2 border-slate-900 bg-white pl-9 pr-9 text-sm font-semibold text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-700"
+        />
+        {busqueda && (
+          <button
+            type="button"
+            onClick={() => setBusqueda("")}
+            aria-label="Limpiar búsqueda"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-600 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
       <FiltroTabs
         label="Filtrar publicaciones"

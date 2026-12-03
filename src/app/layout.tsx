@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ToastProvider";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
+import { ScrollToTopButton } from "@/components/ui/ScrollToTopButton";
 
 export const metadata: Metadata = {
   title: "Kilo Cero · Rescate de alimentos en Santa Cruz",
@@ -26,6 +27,7 @@ export default function RootLayout({
         <ToastProvider>
           <ConnectionBanner />
           {children}
+          <ScrollToTopButton />
         </ToastProvider>
       </body>
     </html>

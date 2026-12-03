@@ -143,16 +143,16 @@ export function AvisoCard({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-emerald-900 bg-emerald-100 px-3 text-xs font-extrabold text-emerald-950 hover:bg-emerald-200"
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border-2 border-emerald-900 bg-emerald-100 px-3 text-xs font-extrabold text-emerald-950 hover:bg-emerald-200"
                 >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>WhatsApp</span>
                 </a>
                 <a
                   href={`tel:${reservaActiva.receptor.telefono}`}
-                  className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-slate-900 bg-white px-3 text-xs font-extrabold text-slate-950 hover:bg-slate-100"
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border-2 border-slate-900 bg-white px-3 text-xs font-extrabold text-slate-950 hover:bg-slate-100"
                 >
-                  <Phone className="h-4 w-4" aria-hidden="true" />
+                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Llamar</span>
                 </a>
               </div>
@@ -160,7 +160,7 @@ export function AvisoCard({
           </div>
         )}
 
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           {reservaActiva &&
             (pub.estado === "RESERVADO" || pub.estado === "RETIRADO") &&
             !reservaActiva.confirmadoComerciante &&
@@ -174,9 +174,9 @@ export function AvisoCard({
                     `Confirmar entrega: ${cat.label} (${reservaActiva.receptor.organizacion || reservaActiva.receptor.nombre})`
                   )
                 }
-                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-base font-extrabold text-white hover:bg-emerald-900 disabled:opacity-60"
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-800 px-3 text-xs font-extrabold text-white hover:bg-emerald-900 disabled:opacity-60 sm:w-auto"
               >
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 <span>
                   {actionId === reservaActiva.id
                     ? "Confirmando..."
@@ -188,10 +188,10 @@ export function AvisoCard({
           {pub.estado === "DISPONIBLE" && (
             <Link
               href={`/comerciante/editar/${pub.id}`}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-4 text-sm font-extrabold text-slate-950 hover:bg-slate-100"
+              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border-2 border-slate-900 bg-white px-3 text-xs font-extrabold text-slate-950 hover:bg-slate-100"
             >
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              <span>Editar aviso</span>
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Editar</span>
             </Link>
           )}
 
@@ -200,10 +200,10 @@ export function AvisoCard({
               <button
                 type="button"
                 onClick={() => onEliminar(pub.id)}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-rose-800 bg-white px-4 text-sm font-extrabold text-rose-900 hover:bg-rose-50"
+                className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border-2 border-rose-800 bg-white px-3 text-xs font-extrabold text-rose-900 hover:bg-rose-50"
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                <span>Eliminar aviso</span>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Eliminar</span>
               </button>
             )}
 
@@ -211,10 +211,10 @@ export function AvisoCard({
             <button
               type="button"
               onClick={() => onCerrar(pub.id)}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border-2 border-rose-800 bg-white px-4 text-sm font-extrabold text-rose-900 hover:bg-rose-50"
+              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border-2 border-rose-800 bg-white px-3 text-xs font-extrabold text-rose-900 hover:bg-rose-50"
             >
-              <XCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Cerrar publicación (ya no disponible)</span>
+              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Cerrar aviso</span>
             </button>
           )}
         </div>

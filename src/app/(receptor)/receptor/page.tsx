@@ -32,6 +32,7 @@ export default function ReceptorExplorarPage() {
     "TODAS"
   );
   const [mercadoFiltro, setMercadoFiltro] = useState<string>("TODOS");
+  const [busqueda, setBusqueda] = useState("");
   const [miUbicacion, setMiUbicacion] = useState<{
     lat: number;
     lng: number;
@@ -89,10 +90,24 @@ export default function ReceptorExplorarPage() {
   }
 
   const filtradas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
     const base = publicaciones
-      .filter((p) =>
-        mercadoFiltro === "TODOS" ? true : p.mercado === mercadoFiltro
-      )
+      .filter((p) => {
+        if (mercadoFiltro !== "TODOS" && p.mercado !== mercadoFiltro) {
+          return false;
+        }
+        if (!q) return true;
+        const texto = [
+          p.descripcion ?? "",
+          p.mercado,
+          p.direccionTexto,
+          p.categoria,
+          p.comerciante?.nombre ?? "",
+        ]
+          .join(" ")
+          .toLowerCase();
+        return texto.includes(q);
+      })
       .map((p) => ({
         ...p,
         distanciaKm: calcularDistanciaKm(
@@ -107,7 +122,7 @@ export default function ReceptorExplorarPage() {
       return [...base].sort((a, b) => a.distanciaKm - b.distanciaKm);
     }
     return base;
-  }, [publicaciones, mercadoFiltro, miUbicacion, ordenarPorDistancia]);
+  }, [publicaciones, mercadoFiltro, busqueda, miUbicacion, ordenarPorDistancia]);
 
   return (
     <div className="space-y-4">
@@ -115,6 +130,8 @@ export default function ReceptorExplorarPage() {
         total={filtradas.length}
         vista={vista}
         onVista={setVista}
+        busqueda={busqueda}
+        onBusqueda={setBusqueda}
         mercado={mercadoFiltro}
         onMercado={setMercadoFiltro}
         ordenarPorDistancia={ordenarPorDistancia}

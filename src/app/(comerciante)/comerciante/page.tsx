@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Search, X } from "lucide-react";
 import { api } from "@/lib/api-client";
 import {
   enqueueComercianteAction,
@@ -16,6 +16,7 @@ import {
 import { AvisoCard, type PublicacionItem } from "@/components/comerciante/AvisoCard";
 import { ColaPendiente } from "@/components/comerciante/ColaPendiente";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { FiltroTabs } from "@/components/ui/FiltroTabs";
 import { EncuestaUsabilidadModal } from "@/components/EncuestaUsabilidadModal";
 import { useToast } from "@/components/ToastProvider";
 
@@ -32,6 +33,10 @@ export default function ComercianteDashboardPage() {
   const [confirmCloseId, setConfirmCloseId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showEncuesta, setShowEncuesta] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState<
+    "TODAS" | "DISPONIBLE" | "RESERVADO" | "CERRADAS"
+  >("TODAS");
 
   const cargarDatos = useCallback(async () => {
     setColaLocal(getOfflineQueue());
@@ -166,8 +171,49 @@ export default function ComercianteDashboardPage() {
 
   const totalPendiente = colaLocal.length + accionesLocales.length;
 
+  const conteo = useMemo(
+    () => ({
+      TODAS: publicaciones.length,
+      DISPONIBLE: publicaciones.filter((p) => p.estado === "DISPONIBLE").length,
+      RESERVADO: publicaciones.filter((p) => p.estado === "RESERVADO").length,
+      CERRADAS: publicaciones.filter(
+        (p) => p.estado === "RETIRADO" || p.estado === "EXPIRADO"
+      ).length,
+    }),
+    [publicaciones]
+  );
+
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return publicaciones.filter((p) => {
+      if (filtroEstado === "DISPONIBLE" && p.estado !== "DISPONIBLE") return false;
+      if (filtroEstado === "RESERVADO" && p.estado !== "RESERVADO") return false;
+      if (
+        filtroEstado === "CERRADAS" &&
+        p.estado !== "RETIRADO" &&
+        p.estado !== "EXPIRADO"
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      const texto = [
+        p.descripcion ?? "",
+        p.mercado,
+        p.direccionTexto,
+        p.categoria,
+        ...p.reservas.map(
+          (r) =>
+            `${r.receptor.nombre} ${r.receptor.organizacion ?? ""} ${r.codigoRetiro ?? ""}`
+        ),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return texto.includes(q);
+    });
+  }, [publicaciones, filtroEstado, busqueda]);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {totalPendiente > 0 && (
         <ColaPendiente
           total={totalPendiente}
@@ -182,11 +228,56 @@ export default function ComercianteDashboardPage() {
         <button
           type="button"
           onClick={cargarDatos}
-          className="min-h-[48px] rounded-xl px-3 text-sm font-bold text-slate-800 underline"
+          className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-slate-800 underline hover:bg-slate-100"
         >
           Actualizar
         </button>
       </div>
+
+      {!loading && publicaciones.length > 0 && (
+        <div className="space-y-3">
+          <div className="relative">
+            <label htmlFor="buscar-mis-avisos" className="sr-only">
+              Buscar en mis publicaciones
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              id="buscar-mis-avisos"
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por alimento, receptor o código..."
+              className="min-h-[40px] w-full rounded-xl border-2 border-slate-900 bg-white pl-9 pr-9 text-sm font-semibold text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            />
+            {busqueda && (
+              <button
+                type="button"
+                onClick={() => setBusqueda("")}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-600 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <FiltroTabs
+            label="Filtrar mis publicaciones"
+            opciones={[
+              ["TODAS", "Todas"],
+              ["DISPONIBLE", "Disponibles"],
+              ["RESERVADO", "Reservadas"],
+              ["CERRADAS", "Cerradas"],
+            ]}
+            value={filtroEstado}
+            conteo={conteo}
+            onChange={setFiltroEstado}
+          />
+        </div>
+      )}
 
       {loading && (
         <div className="rounded-2xl border-2 border-slate-300 bg-white p-6 text-center text-base font-bold text-slate-700">
@@ -221,8 +312,14 @@ export default function ComercianteDashboardPage() {
         </div>
       )}
 
+      {!loading && publicaciones.length > 0 && visibles.length === 0 && (
+        <div className="rounded-2xl border-2 border-dashed border-slate-400 bg-white p-6 text-center text-sm font-bold text-slate-700">
+          No hay publicaciones que coincidan con tu búsqueda o filtro.
+        </div>
+      )}
+
       <ul className="space-y-4">
-        {publicaciones.map((pub) => (
+        {visibles.map((pub) => (
           <AvisoCard
             key={pub.id}
             pub={pub}

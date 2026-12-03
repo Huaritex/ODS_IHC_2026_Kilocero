@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kilo Cero — Presentación MVP HCI (UCB Santa Cruz)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- GSAP 3 & Three.js r128 (UMD para funcionar tanto en http:// como file://) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-card: #ffffff;
+      --ink-950: #020617;
+      --ink-900: #0f172a;
+      --ink-700: #334155;
+      --ink-500: #64748b;
+      --emerald-900: #064e3b;
+      --emerald-800: #065f46;
+      --emerald-100: #d1fae5;
+      --sky-900: #0c4a6e;
+      --sky-700: #0369a1;
+      --sky-100: #e0f2fe;
+      --amber-700: #b45309;
+      --amber-100: #fef3c7;
+      --rose-700: #be123c;
+      --rose-100: #ffe4e6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--ink-950);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    /* Fondo WebGL Three.js sutil sobre tema claro Kilo Cero */
+    #webgl-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Patrón sutil de grilla HCI */
+    .grid-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at center, black 55%, transparent 100%);
+    }
+
+    /* Barra superior fiel a Kilo Cero ("Conectado · Santa Cruz") */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      background: var(--emerald-900);
+      color: #ffffff;
+      border-bottom: 2px solid var(--ink-950);
+      padding: 0.55rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .hud-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.28);
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      padding: 0.38rem 0.72rem;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .hud-btn:hover, .hud-btn.active {
+      background: #ffffff;
+      color: var(--emerald-900);
+      border-color: #ffffff;
+    }
+
+    .hud-btn-dark {
+      background: #ffffff;
+      border: 2px solid var(--ink-900);
+      color: var(--ink-950);
+      padding: 0.4rem 0.78rem;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hud-btn-dark:hover {
+      background: var(--ink-900);
+      color: #ffffff;
+    }
+
+    /* Deck */
+    #deck {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 4.5rem 4.5vw 5.2rem;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Pills estilo Kilo Cero (bordes 2px y alto contraste) */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--emerald-100);
+      border: 2px solid var(--emerald-800);
+      color: var(--emerald-900);
+    }
+
+    .pill-sky {
+      background: var(--sky-100);
+      border-color: var(--sky-700);
+      color: var(--sky-900);
+    }
+
+    .pill-amber {
+      background: var(--amber-100);
+      border-color: var(--amber-700);
+      color: #78350f;
+    }
+
+    .pill-dark {
+      background: var(--ink-900);
+      border-color: var(--ink-950);
+      color: #ffffff;
+    }
+
+    .hero-title {
+      font-size: clamp(2.8rem, 6.2vw, 5.2rem);
+      font-weight: 700;
+      line-height: 1.02;
+      margin: 0.85rem 0 0.9rem;
+      color: var(--ink-950);
+    }
+
+    .hero-title span {
+      color: var(--emerald-800);
+    }
+
+    .slide-title {
+      font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+      font-weight: 700;
+      line-height: 1.12;
+      margin-top: 0.55rem;
+      margin-bottom: 0.45rem;
+      color: var(--ink-950);
+    }
+
+    .slide-subtitle {
+      font-size: clamp(0.98rem, 1.3vw, 1.12rem);
+      color: var(--ink-700);
+      max-width: 780px;
+      line-height: 1.5;
+      margin-bottom: 1.5rem;
+      font-weight: 500;
+    }
+
+    /* Layouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .split-hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 2rem; align-items: center; }
+    .split-media { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.5rem; align-items: center; }
+
+    @media (max-width: 960px) {
+      .split-hero, .split-media, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .slide { overflow-y: auto; justify-content: flex-start; padding-top: 4.5rem; }
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Tarjetas fieles a la UI de Kilo Cero: blancas, borde 2px slate-900, sombra sólida sutil */
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--ink-900);
+      border-radius: 1.1rem;
+      padding: 1.25rem 1.35rem;
+      box-shadow: 0 5px 0 rgba(15, 23, 42, 0.92);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 rgba(6, 95, 70, 0.95);
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--ink-950);
+      margin-bottom: 0.4rem;
+    }
+
+    .card p, .card li {
+      font-size: 0.9rem;
+      color: var(--ink-700);
+      line-height: 1.48;
+      font-weight: 500;
+    }
+
+    .card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-top: 0.45rem;
+    }
+
+    .card ul li::before {
+      content: "✓ ";
+      color: var(--emerald-800);
+      font-weight: 900;
+    }
+
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 2px solid var(--ink-900);
+      background: var(--emerald-100);
+      font-size: 1.2rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .card-badge.sky { background: var(--sky-100); }
+    .card-badge.amber { background: var(--amber-100); }
+    .card-badge.rose { background: var(--rose-100); }
+
+    /* Stats */
+    .stat-val {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(1.8rem, 3vw, 2.45rem);
+      font-weight: 700;
+      color: var(--emerald-800);
+      line-height: 1.05;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-700);
+      margin-top: 0.25rem;
+    }
+
+    /* Marcos de Capturas Reales (Browser & Mobile Phone) */
+    .shot-trigger {
+      cursor: zoom-in;
+      transition: transform 0.22s ease;
+    }
+    .shot-trigger:hover {
+      transform: translateY(-3px) scale(1.01);
+    }
+
+    .browser-frame {
+      background: #ffffff;
+      border: 2px solid var(--ink-900);
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: 0 8px 0 var(--ink-900);
+    }
+
+    .browser-bar {
+      background: #e2e8f0;
+      border-bottom: 2px solid var(--ink-900);
+      padding: 0.45rem 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-700);
+    }
+
+    .dot-r { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; border: 1px solid var(--ink-900); }
+    .dot-y { width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; border: 1px solid var(--ink-900); }
+    .dot-g { width: 9px; height: 9px; border-radius: 50%; background: #10b981; border: 1px solid var(--ink-900); }
+
+    .browser-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 410px;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .phones-row {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .phone-frame {
+      width: 215px;
+      background: var(--ink-950);
+      border: 3px solid var(--ink-950);
+      border-radius: 1.65rem;
+      padding: 0.45rem;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    }
+
+    .phone-screen {
+      background: #ffffff;
+      border-radius: 1.25rem;
+      overflow: hidden;
+    }
+
+    .phone-screen img {
+      display: block;
+      width: 100%;
+      height: 390px;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .phone-caption {
+      text-align: center;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.35rem 0 0.1rem;
+      letter-spacing: 0.02em;
+    }
+
+    .code-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8em;
+      font-weight: 700;
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      padding: 0.12rem 0.4rem;
+      border-radius: 6px;
+      color: var(--sky-900);
+    }
+
+    /* Pipeline */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+    @media (max-width: 900px) { .pipeline { grid-template-columns: repeat(2, 1fr); } }
+
+    .step-box {
+      background: #ffffff;
+      border: 2px solid var(--ink-900);
+      border-radius: 1rem;
+      padding: 1rem;
+      box-shadow: 0 4px 0 var(--ink-900);
+    }
+    .step-num {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 900;
+      background: var(--emerald-800);
+      color: #ffffff;
+      padding: 0.18rem 0.5rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Tabla demo */
+    .demo-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .demo-table th, .demo-table td {
+      text-align: left;
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1.5px solid #e2e8f0;
+    }
+    .demo-table th {
+      color: var(--ink-700);
+      font-weight: 800;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+    }
+
+    /* HUD Inferior */
+    .hud-bottom {
+      position: fixed;
+      bottom: 0.9rem;
+      left: 1.5rem;
+      right: 1.5rem;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      background: #ffffff;
+      border: 2px solid var(--ink-900);
+      border-radius: 14px;
+      padding: 0.45rem 0.85rem;
+      box-shadow: 0 5px 0 var(--ink-900);
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .nav-controls { display: flex; gap: 0.35rem; }
+
+    .timeline-track {
+      flex: 1;
+      height: 8px;
+      background: #e2e8f0;
+      border: 1.5px solid var(--ink-900);
+      border-radius: 999px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .timeline-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald-800), var(--sky-700));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .frame-counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-700);
+      min-width: 118px;
+      text-align: right;
+    }
+
+    /* Notas del Orador */
+    #notes-drawer {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 4.8rem;
+      width: min(390px, calc(100vw - 3rem));
+      z-index: 30;
+      background: #ffffff;
+      border: 2px solid var(--ink-900);
+      border-radius: 1rem;
+      padding: 1rem 1.15rem;
+      box-shadow: 0 8px 0 var(--ink-900);
+      display: none;
+    }
+    #notes-drawer.open { display: block; }
+    #notes-drawer h4 {
+      font-size: 0.75rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: var(--sky-700);
+      margin-bottom: 0.4rem;
+    }
+    #notes-text {
+      font-size: 0.86rem;
+      color: var(--ink-900);
+      line-height: 1.48;
+      font-weight: 500;
+    }
+
+    /* Overview Grid */
+    #overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(248, 250, 252, 0.96);
+      backdrop-filter: blur(12px);
+      padding: 4.8rem 4.5vw 3rem;
+      overflow-y: auto;
+      display: none;
+    }
+    #overview-modal.open { display: block; }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+      max-width: 1200px;
+      margin: 1.25rem auto 0;
+    }
+    .overview-item {
+      background: #ffffff;
+      border: 2px solid var(--ink-900);
+      border-radius: 0.9rem;
+      padding: 1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink-900);
+    }
+    .overview-item.current {
+      background: var(--emerald-100);
+      border-color: var(--emerald-800);
+    }
+
+    /* Lightbox para ver capturas en tamaño completo */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 92vw;
+      max-height: 88vh;
+      border-radius: 1rem;
+      border: 3px solid #ffffff;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .hud-hidden .hud-top,
+    .hud-hidden .hud-bottom {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="webgl-bg"></canvas>
+  <div class="grid-backdrop"></div>
+
+  <!-- Barra Superior estilo Kilo Cero -->
+  <header class="hud-top">
+    <div class="hud-brand">
+      <span class="hud-dot"></span>
+      <span>Kilo Cero · MVP HCI · Santa Cruz de la Sierra</span>
+    </div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btn-autoplay" title="Auto-play timeline (P)">▶ Play</button>
+      <button class="hud-btn" id="btn-overview" title="Vista general (G)">⊞ Slides</button>
+      <button class="hud-btn" id="btn-notes" title="Notas del orador (N)">🗒 Notas</button>
+      <button class="hud-btn" id="btn-fullscreen" title="Pantalla completa (F)">⛶ Full</button>
+      <button class="hud-btn" id="btn-hud" title="Ocultar HUD (H)">👁</button>
+    </div>
+  </header>
+
+  <main id="deck">
+    <!-- SLIDE 1: PORTADA CON CAPTURA REAL DEL HOME -->
+    <section class="slide active" data-title="Portada — Kilo Cero" data-accent="0x059669" data-note="Mostrá la pantalla real de inicio (captura de Playwright) al lado del resumen ejecutivo: 3 mercados cruceños, ventana 17–19h, ODS 2 y ODS 12.">
+      <div class="slide-inner split-hero">
+        <div>
+          <div class="anim-item" style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <span class="pill">ODS 2 · Hambre Cero</span>
+            <span class="pill pill-sky">ODS 12 · Consumo Responsable</span>
+            <span class="pill pill-amber">UCB · IHC (ISW-231)</span>
+          </div>
+          <h1 class="hero-title anim-item">Kilo <span>Cero</span></h1>
+          <p class="slide-subtitle anim-item" style="margin-bottom:1.25rem;">
+            Conectamos el excedente diario de los mercados <strong>Abasto, Mutualista y Los Pozos</strong> con comedores populares, hogares y ONGs antes del cierre (17:00–19:00).
+          </p>
+
+          <div class="grid-3 anim-item">
+            <div class="card" style="padding:0.95rem;">
+              <div class="stat-val" data-count="17">0</div>
+              <div class="stat-label">kg rescatados en demo</div>
+            </div>
+            <div class="card" style="padding:0.95rem;">
+              <div class="stat-val">13.8s</div>
+              <div class="stat-label">Tiempo prom. publicar</div>
+            </div>
+            <div class="card" style="padding:0.95rem;">
+              <div class="stat-val" data-count="95">0</div>
+              <div class="stat-label">UMUX-LITE / 100</div>
+            </div>
+          </div>
+
+          <p class="anim-item" style="margin-top:1.1rem; font-size:0.86rem; color:#334155; font-weight:600;">
+            Equipo: <strong>Huaritex · Brandon Kevin · Ricky</strong> — Click en cualquier captura para ampliar
+          </p>
+        </div>
+
+        <div class="browser-frame shot-trigger anim-item" data-shot="./screenshots/01-home.png">
+          <div class="browser-bar">
+            <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+            <span style="margin-left:0.35rem;">localhost:3000/ — Captura real</span>
+          </div>
+          <img src="./screenshots/01-home.png" alt="Pantalla de inicio Kilo Cero" />
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROBLEMA Y ACCESO POR ROLES -->
+    <section class="slide" data-title="El Problema y Acceso" data-accent="0xb45309" data-note="Explicá por qué el login tiene botones de acceso demo y separación estricta de roles: facilita pruebas de usabilidad y reduce fricción en campo.">
+      <div class="slide-inner split-media">
+        <div>
+          <span class="pill pill-amber anim-item">01 · Problema y Fricción Cero</span>
+          <h2 class="slide-title anim-item">Diseñado para la prisa del cierre de mercado</h2>
+          <p class="slide-subtitle anim-item" style="margin-bottom:1.1rem;">
+            Al cierre (17:00–19:00), el comerciante no tiene tiempo ni báscula digital. Y el comedor necesita certeza antes de trasladarse.
+          </p>
+          <div style="display:flex; flex-direction:column; gap:0.85rem;">
+            <div class="card anim-item">
+              <h3>🏪 En el puesto (Mobile-First)</h3>
+              <p>Publicación con una mano, íconos grandes, puesto prellenado y cola offline si cae la señal.</p>
+            </div>
+            <div class="card anim-item">
+              <h3>🍲 En el comedor / ONG</h3>
+              <p>Acceso tras verificación del admin. Vista Lista o Mapa y contacto liberado solo al reservar.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="browser-frame shot-trigger anim-item" data-shot="./screenshots/02-login.png">
+          <div class="browser-bar">
+            <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
+            <span style="margin-left:0.35rem;">/login — Acceso por rol y cuentas demo</span>
+          </div>
+          <img src="./screenshots/02-login.png" alt="Login Kilo Cero con cuentas demo" />
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: INTERFAZ COMERCIANTE (CAPTURAS MÓVILES REALES) -->
+    <section class="slide" data-title="Rol Comerciante (Móvil)" data-accent="0x065f46" data-note="Acá se ven las heurísticas de Nielsen aplicadas en móvil: botón verde gigante fijo arriba, estado con ícono+texto+borde, y formulario <20s sin pedir peso exacto.">
+      <div class="slide-inner split-media">
+        <div>
+          <span class="pill anim-item">02 · Interfaz Comerciante</span>
+          <h2 class="slide-title anim-item">Publicar en &lt;20s y editar sin borrar</h2>
+          <p class="slide-subtitle anim-item" style="margin-bottom:1rem;">
+            Interfaz mobile-first pensada para usarse con una mano en el puesto de mercado.
+          </p>
+          <div style="display:flex; flex-direction:column; gap:0.8rem;">
+            <div class="card anim-item">
+              <h3>👁 Visibilidad del estado</h3>
+              <p>Estados claros (<span class="code-tag">DISPONIBLE</span>, <span class="code-tag">CONFIRMADO</span>) con ícono + texto + borde y botón directo a WhatsApp/Llamar.</p>
+            </div>
+            <div class="card anim-item">
+              <h3>✏️ Control y libertad</h3>
+              <p>Nuevo flujo <span class="code-tag">/comerciante/editar/[id]</span> con soporte de foto comprimida, mercado y ventana horaria.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="phones-row anim-item">
+          <div class="phone-frame shot-trigger" data-shot="./screenshots/03-comerciante-avisos.png">
+            <div class="phone-screen">
+              <img src="./screenshots/03-comerciante-avisos.png" alt="Mis avisos comerciante" />
+            </div>
+            <div class="phone-caption">/comerciante · Mis avisos</div>
+          </div>
+          <div class="phone-frame shot-trigger" data-shot="./screenshots/04-comerciante-publicar.png">
+            <div class="phone-screen">
+              <img src="./screenshots/04-comerciante-publicar.png" alt="Publicar excedente" />
+            </div>
+            <div class="phone-caption">/comerciante/publicar</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: INTERFAZ RECEPTOR (LISTA, MAPA Y RESERVAS) -->
+    <section class="slide" data-title="Rol Receptor (Lista, Mapa y Reservas)" data-accent="0x0369a1" data-note="Destacá que el mapa usa Leaflet + OpenStreetMap sin depender de API keys pagas, y que el receptor ve el ciclo completo hasta la doble confirmación.">
+      <div class="slide-inner">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:1.1rem;">
+          <div>
+            <span class="pill pill-sky anim-item">03 · Interfaz Receptor Verificado</span>
+            <h2 class="slide-title anim-item" style="margin-bottom:0.2rem;">Explorar en Lista o Mapa y Reservar</h2>
+          </div>
+          <span class="pill pill-dark anim-item">Leaflet + OpenStreetMap · Sin API keys</span>
+        </div>
+
+        <div class="phones-row anim-item">
+          <div class="phone-frame shot-trigger" data-shot="./screenshots/05-receptor-lista.png">
+            <div class="phone-screen">
+              <img src="./screenshots/05-receptor-lista.png" alt="Receptor Lista" />
+            </div>
+            <div class="phone-caption">/receptor · Lista y filtros</div>
+          </div>
+          <div class="phone-frame shot-trigger" data-shot="./screenshots/06-receptor-mapa.png">
+            <div class="phone-screen">
+              <img src="./screenshots/06-receptor-mapa.png" alt="Receptor Mapa Santa Cruz" />
+            </div>
+            <div class="phone-caption">/receptor · Vista Mapa OSM</div>
+          </div>
+          <div class="phone-frame shot-trigger" data-shot="./screenshots/07-receptor-reservas.png">
+            <div class="phone-screen">
+              <img src="./screenshots/07-receptor-reservas.png" alt="Mis Reservas" />
+            </div>
+            <div class="phone-caption">/receptor/reservas</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: PANEL ADMIN (MÉTRICAS, LOCALES Y AUDITORÍA) -->
+    <section class="slide" data-title="Panel Admin y Gobernanza" data-accent="0x0f172a" data-note="Este es el corazón de lo último implementado: panel con métricas reales, sección de Locales (con suspensión), Auditoría completa y exportación CSV.">
+      <div class="slide-inner">
+        <span class="pill pill-dark anim-item">04 · Administración, Locales y Auditoría</span>
+        <h2 class="slide-title anim-item">Control operativo y trazabilidad total</h2>
+        <p class="slide-subtitle anim-item" style="margin-bottom:1.1rem;">
+          Métricas calculadas desde entregas doblemente confirmadas, gestión de locales y bitácora <span class="code-tag">AuditoriaAdmin</span>.
+        </p>
+
+        <div class="grid-3 anim-item">
+          <div class="browser-frame shot-trigger" data-shot="./screenshots/08-admin-panel.png">
+            <div class="browser-bar"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span><span>/admin · Métricas e impacto</span></div>
+            <img src="./screenshots/08-admin-panel.png" alt="Admin Dashboard" style="max-height:260px;" />
+          </div>
+          <div class="browser-frame shot-trigger" data-shot="./screenshots/09-admin-locales.png">
+            <div class="browser-bar"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span><span>/admin/locales · Suspensión</span></div>
+            <img src="./screenshots/09-admin-locales.png" alt="Admin Locales" style="max-height:260px;" />
+          </div>
+          <div class="browser-frame shot-trigger" data-shot="./screenshots/10-admin-auditoria.png">
+            <div class="browser-bar"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span><span>/admin/auditoria · Bitácora</span></div>
+            <img src="./screenshots/10-admin-auditoria.png" alt="Admin Auditoría" style="max-height:260px;" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: FLUJO END-TO-END Y HEURÍSTICAS DE NIELSEN -->
+    <section class="slide" data-title="Flujo y Heurísticas HCI" data-accent="0x059669" data-note="Resumí el flujo completo y cómo cada pantalla respeta WCAG 2.2 AA y las heurísticas de Nielsen.">
+      <div class="slide-inner">
+        <span class="pill anim-item">05 · Ciclo de Vida &amp; Heurísticas de Nielsen</span>
+        <h2 class="slide-title anim-item">Del puesto al comedor con doble confirmación</h2>
+        <p class="slide-subtitle anim-item" style="margin-bottom:1.25rem;">
+          Máquina de estados: <span class="code-tag">disponible → reservado → retirado → confirmado</span>.
+        </p>
+
+        <div class="pipeline anim-item" style="margin-bottom:1.25rem;">
+          <div class="step-box"><span class="step-num">01</span><h3>Publicar</h3><p style="font-size:0.84rem;">Íconos + Poco/Medio/Mucho + foto.</p></div>
+          <div class="step-box"><span class="step-num">02</span><h3>Explorar</h3><p style="font-size:0.84rem;">Lista o Mapa OSM filtrado.</p></div>
+          <div class="step-box"><span class="step-num">03</span><h3>Reservar</h3><p style="font-size:0.84rem;">Bloquea ventana y libera contacto.</p></div>
+          <div class="step-box"><span class="step-num">04</span><h3>Confirmar</h3><p style="font-size:0.84rem;">Doble check: puesto + comedor.</p></div>
+          <div class="step-box"><span class="step-num">05</span><h3>Medir</h3><p style="font-size:0.84rem;">Kg rescatados + encuesta UMUX.</p></div>
+        </div>
+
+        <div class="grid-3 anim-item">
+          <div class="card">
+            <h3>♿ WCAG 2.2 AA</h3>
+            <p>Foco 3px <span class="code-tag">#0369a1</span>, objetivos táctiles ≥48px, skip-link y ARIA landmarks.</p>
+          </div>
+          <div class="card">
+            <h3>📡 Cola Offline</h3>
+            <p>Si falla la red al publicar, queda en <em>"Pendiente de envío"</em> y <span class="code-tag">api-client</span> evita cuelgues.</p>
+          </div>
+          <div class="card">
+            <h3>🛡️ Prevención de Errores</h3>
+            <p>Confirmación modal solo en acciones irreversibles; borrado seguro protege historial.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: ARQUITECTURA, SEGURIDAD Y CIERRE -->
+    <section class="slide" data-title="Arquitectura y Demo" data-accent="0x0369a1" data-note="Cerrá mostrando la solidez técnica: Next.js 16, Prisma 7 con better-sqlite3, rate-limit, privacidad y las cuentas listas para probar.">
+      <div class="slide-inner">
+        <span class="pill pill-sky anim-item">06 · Arquitectura, Seguridad y Demo</span>
+        <h2 class="slide-title anim-item">Listo para correr local y escalar</h2>
+
+        <div class="grid-2" style="margin-top:1rem;">
+          <div class="card anim-item">
+            <div class="card-badge sky">⚙️</div>
+            <h3>Stack &amp; Refactor Modular</h3>
+            <ul>
+              <li><strong>Next.js 16 (App Router)</strong> + React 19 + TypeScript + Tailwind 4.</li>
+              <li><strong>Prisma 7 + SQLite</strong> (<span class="code-tag">better-sqlite3</span>) sin servicios externos.</li>
+              <li>Reglas de negocio aisladas en <span class="code-tag">src/lib/</span> y UI en <span class="code-tag">src/components/</span>.</li>
+              <li>Seguridad: JWT (<span class="code-tag">jose</span>), <span class="code-tag">bcryptjs</span>, <span class="code-tag">rate-limit.ts</span> y <span class="code-tag">privacidad.ts</span>.</li>
+            </ul>
+          </div>
+
+          <div class="card anim-item">
+            <div class="card-badge">🔑</div>
+            <h3>Cuentas Demo (<span class="code-tag">kilocero2026</span>)</h3>
+            <table class="demo-table" style="margin-top:0.5rem;">
+              <thead><tr><th>Rol</th><th>Email</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Comerciante</strong></td><td><span class="code-tag">carmen@abasto.bo</span></td></tr>
+                <tr><td><strong>Receptor</strong></td><td><span class="code-tag">comedor@cotoca.bo</span></td></tr>
+                <tr><td><strong>Pendiente</strong></td><td><span class="code-tag">ollacomun@plan3000.bo</span></td></tr>
+                <tr><td><strong>Admin</strong></td><td><span class="code-tag">admin@kilocero.bo</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="anim-item" style="margin-top:1.35rem; text-align:center; font-size:1.05rem; font-weight:800; color:var(--emerald-900);">
+          Kilo Cero — Menos desperdicio al cierre, más alimento donde hace falta.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Notas del orador -->
+  <aside id="notes-drawer" aria-live="polite">
+    <h4>Notas del Orador</h4>
+    <p id="notes-text"></p>
+  </aside>
+
+  <!-- Vista General -->
+  <div id="overview-modal" role="dialog" aria-label="Vista general de diapositivas">
+    <div style="max-width:1200px; margin:0 auto; display:flex; justify-content:space-between; align-items:center;">
+      <h2 class="font-display" style="font-size:1.45rem;">Todas las diapositivas</h2>
+      <button class="hud-btn-dark" id="btn-close-overview">✕ Cerrar (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+  <!-- Lightbox para ampliar screenshots -->
+  <div id="lightbox" role="dialog" aria-label="Vista ampliada de captura">
+    <img id="lightbox-img" src="" alt="Captura ampliada" />
+  </div>
+
+  <!-- HUD Inferior -->
+  <footer class="hud-bottom">
+    <div class="nav-controls">
+      <button class="hud-btn-dark" id="btn-prev" title="Anterior (←)">←</button>
+      <button class="hud-btn-dark" id="btn-next" title="Siguiente (→)">→</button>
+    </div>
+    <div class="timeline-track" id="timeline-track" title="Click para saltar de diapositiva">
+      <div class="timeline-fill" id="timeline-fill"></div>
+    </div>
+    <div class="frame-counter" id="frame-counter">01 / 07 · f:0000</div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* 1. Interpolación por frame (estilo Remotion / Hyperframes a 60 FPS) */
+      const FPS = 60;
+      const SLIDE_DURATION_FRAMES = 420;
+      function interpolate(frame, [inMin, inMax], [outMin, outMax]) {
+        const t = Math.max(0, Math.min(1, (frame - inMin) / (inMax - inMin || 1)));
+        return outMin + t * (outMax - outMin);
+      }
+
+      /* 2. Escena Three.js adaptada al tema claro Kilo Cero */
+      const canvas = document.getElementById("webgl-bg");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 15;
+
+      const count = 320;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 32;
+        pos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 16;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0x059669, size: 0.11, transparent: true, opacity: 0.45 });
+      const particles = new THREE.Points(pGeo, pMat);
+      scene.add(particles);
+
+      const icoGeo = new THREE.IcosahedronGeometry(5.5, 1);
+      const icoMat = new THREE.MeshBasicMaterial({ color: 0x065f46, wireframe: true, transparent: true, opacity: 0.1 });
+      const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+      icoMesh.position.set(6, -1, -4);
+      scene.add(icoMesh);
+
+      const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+      window.addEventListener("mousemove", (e) => {
+        mouse.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouse.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /* 3. Deck + GSAP 3 */
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const totalSlides = slides.length;
+      let currentIndex = 0;
+      let isTransitioning = false;
+      let autoPlay = false;
+      let virtualFrame = 0;
+
+      const timelineFill = document.getElementById("timeline-fill");
+      const frameCounter = document.getElementById("frame-counter");
+      const notesText = document.getElementById("notes-text");
+      const notesDrawer = document.getElementById("notes-drawer");
+      const overviewModal = document.getElementById("overview-modal");
+      const overviewGrid = document.getElementById("overview-grid");
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+
+      slides.forEach((s, idx) => {
+        const item = document.createElement("div");
+        item.className = "overview-item";
+        item.innerHTML = `<div style="font-size:0.72rem; color:#065f46; font-weight:800;">SLIDE ${String(idx + 1).padStart(2, "0")}</div><div style="font-weight:800; margin-top:0.2rem;">${s.dataset.title}</div>`;
+        item.addEventListener("click", () => {
+          overviewModal.classList.remove("open");
+          goToSlide(idx);
+        });
+        overviewGrid.appendChild(item);
+      });
+
+      function animateSlideIn(slideEl) {
+        const items = slideEl.querySelectorAll(".anim-item");
+        gsap.killTweensOf(items);
+        gsap.fromTo(
+          items,
+          { y: 24, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.65, stagger: 0.07, ease: "power3.out", clearProps: "transform" }
+        );
+        slideEl.querySelectorAll("[data-count]").forEach((el) => {
+          const target = parseInt(el.dataset.count, 10);
+          const obj = { val: 0 };
+          gsap.to(obj, {
+            val: target,
+            duration: 1.0,
+            ease: "power2.out",
+            onUpdate: () => { el.textContent = Math.round(obj.val); },
+          });
+        });
+      }
+
+      function updateScene(idx) {
+        const hex = parseInt(slides[idx].dataset.accent || "0x059669", 16);
+        const c = new THREE.Color(hex);
+        gsap.to(pMat.color, { r: c.r, g: c.g, b: c.b, duration: 0.9 });
+        gsap.to(icoMat.color, { r: c.r, g: c.g, b: c.b, duration: 0.9 });
+        gsap.to(icoMesh.position, { x: idx % 2 === 0 ? 6 : -6, duration: 1.1, ease: "power2.inOut" });
+      }
+
+      function updateHUD() {
+        timelineFill.style.width = `${((currentIndex + 1) / totalSlides) * 100}%`;
+        notesText.textContent = slides[currentIndex].dataset.note || "";
+        Array.from(overviewGrid.children).forEach((el, i) => el.classList.toggle("current", i === currentIndex));
+      }
+
+      function goToSlide(nextIdx) {
+        if (isTransitioning || nextIdx === currentIndex || nextIdx < 0 || nextIdx >= totalSlides) return;
+        isTransitioning = true;
+        const prev = slides[currentIndex];
+        const next = slides[nextIdx];
+        const dir = nextIdx > currentIndex ? 1 : -1;
+
+        currentIndex = nextIdx;
+        virtualFrame = currentIndex * SLIDE_DURATION_FRAMES;
+        updateHUD();
+        updateScene(currentIndex);
+
+        gsap.to(prev, {
+          opacity: 0,
+          x: -36 * dir,
+          duration: 0.34,
+          ease: "power2.in",
+          onComplete: () => {
+            prev.classList.remove("active");
+            gsap.set(prev, { x: 0 });
+            next.classList.add("active");
+            gsap.fromTo(
+              next,
+              { opacity: 0, x: 36 * dir },
+              { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", onComplete: () => { isTransitioning = false; } }
+            );
+            animateSlideIn(next);
+          },
+        });
+      }
+
+      /* Lightbox para ampliar screenshots al hacer click */
+      document.querySelectorAll(".shot-trigger").forEach((el) => {
+        el.addEventListener("click", () => {
+          lightboxImg.src = el.dataset.shot;
+          lightbox.classList.add("open");
+          gsap.fromTo(lightboxImg, { scale: 0.92, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.25, ease: "power2.out" });
+        });
+      });
+      lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+
+      /* Loop 60 FPS */
+      let last = performance.now();
+      function tick(now) {
+        const dt = (now - last) / 1000;
+        last = now;
+
+        mouse.x += (mouse.tx - mouse.x) * 0.05;
+        mouse.y += (mouse.ty - mouse.y) * 0.05;
+        camera.position.x = mouse.x * 0.9;
+        camera.position.y = -mouse.y * 0.6;
+        camera.lookAt(0, 0, 0);
+
+        particles.rotation.y += dt * 0.025;
+        icoMesh.rotation.y -= dt * 0.07;
+        icoMesh.rotation.x += dt * 0.04;
+        icoMesh.scale.setScalar(interpolate((now % 4000) / 16.66, [0, 120], [1, 1.035]));
+
+        if (autoPlay && !isTransitioning && !overviewModal.classList.contains("open") && !lightbox.classList.contains("open")) {
+          virtualFrame += dt * FPS;
+          const target = Math.floor(virtualFrame / SLIDE_DURATION_FRAMES);
+          if (target >= totalSlides) {
+            autoPlay = false;
+            btnAutoplay.classList.remove("active");
+            btnAutoplay.textContent = "▶ Play";
+          } else if (target !== currentIndex) {
+            goToSlide(target);
+          }
+        }
+
+        frameCounter.textContent = `${String(currentIndex + 1).padStart(2, "0")} / ${String(totalSlides).padStart(2, "0")} · f:${String(Math.floor(virtualFrame)).padStart(4, "0")}`;
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+
+      /* Controles */
+      const btnAutoplay = document.getElementById("btn-autoplay");
+      function toggleAutoplay() {
+        autoPlay = !autoPlay;
+        btnAutoplay.classList.toggle("active", autoPlay);
+        btnAutoplay.textContent = autoPlay ? "⏸ Pausa" : "▶ Play";
+      }
+      btnAutoplay.addEventListener("click", toggleAutoplay);
+      document.getElementById("btn-next").addEventListener("click", () => goToSlide(currentIndex + 1));
+      document.getElementById("btn-prev").addEventListener("click", () => goToSlide(currentIndex - 1));
+      document.getElementById("timeline-track").addEventListener("click", (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        goToSlide(Math.min(totalSlides - 1, Math.floor(((e.clientX - r.left) / r.width) * totalSlides)));
+      });
+      document.getElementById("btn-notes").addEventListener("click", () => {
+        notesDrawer.classList.toggle("open");
+        document.getElementById("btn-notes").classList.toggle("active");
+      });
+      document.getElementById("btn-overview").addEventListener("click", () => overviewModal.classList.toggle("open"));
+      document.getElementById("btn-close-overview").addEventListener("click", () => overviewModal.classList.remove("open"));
+      document.getElementById("btn-fullscreen").addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      });
+      document.getElementById("btn-hud").addEventListener("click", () => document.body.classList.toggle("hud-hidden"));
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          goToSlide(currentIndex + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          goToSlide(currentIndex - 1);
+        } else if (e.key.toLowerCase() === "g") {
+          overviewModal.classList.toggle("open");
+        } else if (e.key === "Escape") {
+          overviewModal.classList.remove("open");
+          notesDrawer.classList.remove("open");
+          lightbox.classList.remove("open");
+        } else if (e.key.toLowerCase() === "n") {
+          notesDrawer.classList.toggle("open");
+          document.getElementById("btn-notes").classList.toggle("active");
+        } else if (e.key.toLowerCase() === "p") {
+          toggleAutoplay();
+        } else if (e.key.toLowerCase() === "f") {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        } else if (e.key.toLowerCase() === "h") {
+          document.body.classList.toggle("hud-hidden");
+        }
+      });
+
+      let touchX = 0;
+      window.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].screenX; }, { passive: true });
+      window.addEventListener("touchend", (e) => {
+        const diff = touchX - e.changedTouches[0].screenX;
+        if (Math.abs(diff) > 50) goToSlide(currentIndex + (diff > 0 ? 1 : -1));
+      }, { passive: true });
+
+      updateHUD();
+      updateScene(0);
+      animateSlideIn(slides[0]);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
