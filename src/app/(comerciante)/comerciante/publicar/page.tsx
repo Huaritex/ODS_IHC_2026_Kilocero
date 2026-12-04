@@ -14,6 +14,7 @@ import { SelectorCantidad } from "@/components/publicar/SelectorCantidad";
 import { SelectorVentana } from "@/components/publicar/SelectorVentana";
 import { UbicacionAviso } from "@/components/publicar/UbicacionAviso";
 import { OpcionalesAviso } from "@/components/publicar/OpcionalesAviso";
+import { AvisoGuardado } from "@/components/publicar/AvisoGuardado";
 import { enqueuePublicacion, fetchWithTimeout } from "@/lib/offline-queue";
 import { useToast } from "@/components/ToastProvider";
 
@@ -37,6 +38,7 @@ export default function PublicarExcedentePage() {
   const [descripcion, setDescripcion] = useState("");
   const [fotoUrl, setFotoUrl] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [guardado, setGuardado] = useState<string | null>(null);
   const startTimeRef = useRef<number>(0);
 
   useEffect(() => {
@@ -109,8 +111,8 @@ export default function PublicarExcedentePage() {
 
     const guardarEnCola = (motivo: string) => {
       enqueuePublicacion(payload);
-      notify(motivo, "info");
-      router.push("/comerciante");
+      // Sin navegar: ir a otra página necesita red.
+      setGuardado(motivo);
     };
 
     if (!navigator.onLine) {
@@ -176,11 +178,25 @@ export default function PublicarExcedentePage() {
     }
   }
 
+  function publicarOtro() {
+    setCategoria(null);
+    setCantidad(null);
+    setDescripcion("");
+    setFotoUrl("");
+    setSubmitting(false);
+    setGuardado(null);
+    startTimeRef.current = performance.now();
+  }
+
   const ventanaReal = calcularVentana(ventanaId);
   const ventanaActual = ventanaReal
     ? `${horaDe(ventanaReal.inicio)} – ${horaDe(ventanaReal.fin)}`
     : "horario vencido";
   const listo = categoria !== null && cantidad !== null;
+
+  if (guardado) {
+    return <AvisoGuardado motivo={guardado} onOtro={publicarOtro} />;
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
